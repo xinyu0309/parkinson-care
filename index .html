@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>慢步小鎮</title>
+<meta name="claude:search" content="帕金森氏症生活照護的互動式衛教網站。沿著小鎮地圖走過八站：認識疾病、非動作症狀、藥物、運動復健、居家防跌、吞嚥與飲食、情緒睡眠、照顧者資源。可換頁、看目錄、放大字體，給病友與家屬自學，類似衛教簡報或互動地圖。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root { color-scheme: light; }
+body { margin: 0; }
+/* Layout: sticky header, a town map as the home view, then one slide at a time per station with a pager. */
+:root {
+  --bg: #F1F5F3;
+  --surface: #FFFFFF;
+  --ink: #17302E;
+  --muted: #4A6360;
+  --line: #CFDCD8;
+  --accent: #B8243F;
+  --accent-ink: #FFFFFF;
+  --teal: #1B6B66;
+  --on-teal: #FFFFFF;
+  --teal-soft: #DDEEEA;
+  --warn: #7A4E00;
+  --warn-soft: #FBEFD0;
+  --map-ground: #E2EDE8;
+  --road: #FAFCFB;
+  --pond: #CDE4EC;
+  --font: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', 'Heiti TC', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1A19; --surface: #162624; --ink: #E6F0EE; --muted: #A3BAB6; --line: #2B403D;
+    --accent: #FF8496; --accent-ink: #2A0A10; --teal: #6FD0C6; --on-teal: #0E1A19; --teal-soft: #1B3330;
+    --warn: #F0C060; --warn-soft: #3A2E12; --map-ground: #122322; --road: #243A37; --pond: #17343C;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1A19; --surface: #162624; --ink: #E6F0EE; --muted: #A3BAB6; --line: #2B403D;
+  --accent: #FF8496; --accent-ink: #2A0A10; --teal: #6FD0C6; --on-teal: #0E1A19; --teal-soft: #1B3330;
+  --warn: #F0C060; --warn-soft: #3A2E12; --map-ground: #122322; --road: #243A37; --pond: #17343C;
+  color-scheme: dark;
+}
+html { font-size: 18px; }
+html.big { font-size: 22px; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font);
+  line-height: 1.75; padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 2rem;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+* { box-sizing: border-box; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+h1, h2 { text-wrap: balance; line-height: 1.35; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.wrap { max-width: 62rem; margin-inline: auto; }
+
+header.top {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg);
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  padding-inline: max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--line);
+}
+.bar { max-width: 62rem; margin-inline: auto; display: flex; align-items: center; gap: .5rem; padding-block: .5rem; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: .5rem; font-weight: 700; font-size: 1.1rem; text-decoration: none; margin-right: auto; min-height: 44px; }
+.brand svg { width: 1.6rem; height: 1.6rem; }
+.btn {
+  font: inherit; font-size: .9rem; min-height: 44px; padding: .25rem .9rem; border-radius: 999px; cursor: pointer;
+  background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem; line-height: 1.2;
+}
+.btn:hover { border-color: var(--teal); }
+.btn[aria-pressed="true"] { background: var(--teal-soft); border-color: var(--teal); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+.progress { height: 4px; background: var(--line); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); }
+.progress i { display: block; height: 100%; width: 0; background: var(--teal); transition: width .3s; }
+
+main { padding-top: 1.5rem; }
+.eyebrow { font-size: .85rem; letter-spacing: .08em; color: var(--teal); font-weight: 700; }
+h1 { font-size: 2rem; margin-top: .25rem; }
+.sub { color: var(--muted); font-size: 1.1rem; margin-top: .25rem; }
+.intro { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+.intro > div { flex: 1 1 22rem; min-width: 0; }
+.draft { font-size: .85rem; color: var(--warn); background: var(--warn-soft); border-radius: 10px; padding: .4rem .8rem; margin-top: .75rem; display: inline-block; }
+
+.mapcard { border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--map-ground); }
+.mapcard svg { display: block; width: 100%; height: auto; }
+.st-pad { fill: var(--surface); stroke: var(--teal); stroke-width: 3; }
+.st:hover .st-pad { stroke: var(--accent); stroke-width: 5; }
+.st:focus-visible { outline: none; }
+.st:focus-visible .st-pad { stroke: var(--accent); stroke-width: 6; }
+.st-icon { fill: none; stroke: var(--teal); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.st-label { font-size: 26px; font-weight: 700; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--map-ground); stroke-width: 7px; stroke-linejoin: round; font-family: var(--font); }
+.badge { fill: var(--accent); }
+.badge-t { fill: var(--accent-ink); font-size: 18px; font-weight: 700; text-anchor: middle; font-family: var(--font); }
+.done-c { fill: var(--teal); }
+.done-p { fill: none; stroke: var(--on-teal); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.pulse { fill: none; stroke: var(--accent); stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: pulse 2s ease-out infinite; }
+@keyframes pulse { 0% { transform: scale(.85); opacity: .9; } 100% { transform: scale(1.25); opacity: 0; } }
+
+.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: .75rem; margin-top: 1.25rem; padding: 0; list-style: none; }
+.list a {
+  display: grid; grid-template-columns: 2.4rem 1fr; gap: .6rem; align-items: start; text-decoration: none; height: 100%;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: .8rem .9rem; min-width: 0;
+}
+.list a:hover { border-color: var(--teal); }
+.num { width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 700; }
+.num.ok { background: var(--teal); color: var(--on-teal); }
+.list b { display: block; line-height: 1.4; }
+.list small { color: var(--muted); font-size: .85rem; line-height: 1.5; display: block; }
+
+.crumb { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; color: var(--teal); font-weight: 700; font-size: .95rem; }
+.crumb span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+.slide { margin-top: .6rem; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 1.4rem clamp(1rem, 4vw, 2.2rem) 1.8rem; }
+.slide h2 { font-size: 1.65rem; margin-bottom: 1rem; outline: none; }
+.body { display: grid; gap: 1rem; }
+.body p { max-width: 42rem; }
+.lead { font-size: 1.15rem; }
+.body ul, .body ol { padding-left: 1.3rem; display: grid; gap: .55rem; max-width: 44rem; }
+.body li::marker { color: var(--teal); font-weight: 700; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem; }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: .8rem 1rem 1rem; background: var(--bg); min-width: 0; }
+.card h3 { font-size: 1.02rem; color: var(--teal); margin-bottom: .2rem; }
+.card p { font-size: .95rem; line-height: 1.65; }
+.note, .warn { border-radius: 12px; padding: .8rem 1.1rem; max-width: 44rem; }
+.note { background: var(--teal-soft); }
+.warn { background: var(--warn-soft); }
+.note b, .warn b { display: block; font-size: .85rem; letter-spacing: .06em; }
+.note b { color: var(--teal); }
+.warn b { color: var(--warn); }
+.note p, .warn p { margin-top: .15rem; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+table { border-collapse: collapse; width: 100%; min-width: 34rem; font-size: .92rem; }
+th, td { text-align: left; padding: .55rem .8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--teal-soft); font-weight: 700; }
+tr:last-child td { border-bottom: 0; }
+.chk { display: grid; gap: .4rem; padding: 0; list-style: none; max-width: 44rem; }
+.chk label { display: grid; grid-template-columns: 1.6rem 1fr; gap: .7rem; align-items: start; padding: .55rem .8rem; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; background: var(--bg); }
+.chk input { width: 1.4rem; height: 1.4rem; margin: .15rem 0 0; accent-color: var(--teal); }
+.chk input:checked + span { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.score { font-weight: 700; color: var(--teal); }
+
+.pager { display: grid; grid-template-columns: 1fr auto 1fr; gap: .75rem; align-items: center; margin-top: 1rem; }
+.pager .btn:last-child { justify-self: end; }
+.dots { display: flex; gap: .15rem; justify-content: center; flex-wrap: wrap; }
+.dots a { width: 44px; height: 44px; display: grid; place-items: center; text-decoration: none; }
+.dots a i { width: .7rem; height: .7rem; border-radius: 50%; background: var(--line); display: block; }
+.dots a[aria-current="true"] i { background: var(--accent); transform: scale(1.3); }
+.hint { text-align: center; color: var(--muted); font-size: .85rem; margin-top: .5rem; }
+
+[hidden] { display: none !important; }
+.overlay { position: fixed; inset: 0; z-index: 40; background: rgba(8, 20, 19, .55); display: grid; justify-items: end; }
+.panel { background: var(--bg); width: min(26rem, 100%); height: 100%; overflow-y: auto; padding: 1rem max(16px, env(safe-area-inset-right, 0px)) 2rem 1.2rem; padding-top: calc(1rem + env(safe-area-inset-top, 0px)); }
+.panel h2 { font-size: 1.2rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: .75rem; }
+.panel ol { list-style: none; padding: 0; display: grid; gap: .9rem; }
+.panel ol > li > a.stn { font-weight: 700; text-decoration: none; display: block; padding: .2rem 0; }
+.panel ul { list-style: none; padding: 0 0 0 1rem; display: grid; }
+.panel ul a { text-decoration: none; color: var(--muted); font-size: .92rem; display: block; padding: .15rem 0; }
+.panel a:hover { color: var(--accent); }
+
+footer.foot { margin-top: 2rem; color: var(--muted); font-size: .85rem; max-width: 46rem; }
+@media (max-width: 560px) {
+  h1 { font-size: 1.7rem; }
+  .slide h2 { font-size: 1.4rem; }
+  .pager { grid-template-columns: 1fr 1fr; }
+  .dots { grid-column: 1 / -1; order: -1; }
+  .btn .lbl-long { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; opacity: .8; } .progress i { transition: none; } }
+</style>
+</head>
+<body>
+
+
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="#map" aria-label="慢步小鎮，回到地圖">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 29V15" stroke="var(--teal)" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M7 5c0 9 3 13 9 13s9-4 9-13l-4.5 3L16 3l-4.5 5z" fill="var(--accent)"/><path d="M16 29c-3-1-5-3-6-6" stroke="var(--teal)" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>
+      慢步小鎮
+    </a>
+    <a class="btn" href="#map">地圖</a>
+    <button class="btn" id="tocBtn" type="button" aria-haspopup="dialog">目錄</button>
+    <button class="btn" id="bigBtn" type="button" aria-pressed="false">字放大</button>
+  </div>
+  <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+</header>
+
+<div class="overlay" id="toc" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-label="目錄">
+    <h2>目錄 <button class="btn" id="tocClose" type="button">關閉</button></h2>
+    <ol id="tocList"></ol>
+  </div>
+</div>
+
+<div class="wrap">
+  <main id="view"></main>
+  <footer class="foot">
+    本站提供一般性衛教資訊，無法取代醫師的診斷與治療。用藥與治療請依你的醫療團隊指示。內容為草稿，正式使用前須經神經內科、復健與護理等臨床專業人員審閱。
+  </footer>
+</div>
+
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  var ul = function (a) { return '<ul>' + a.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; };
+  var ol = function (a) { return '<ol>' + a.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>'; };
+  var cards = function (a) { return '<div class="cards">' + a.map(function (c) { return '<div class="card"><h3>' + c[0] + '</h3><p>' + c[1] + '</p></div>'; }).join('') + '</div>'; };
+  var note = function (t, l) { return '<div class="note"><b>' + (l || '小提醒') + '</b><p>' + t + '</p></div>'; };
+  var warn = function (t, l) { return '<div class="warn"><b>' + (l || '要注意') + '</b><p>' + t + '</p></div>'; };
+  var lead = function (t) { return '<p class="lead">' + t + '</p>'; };
+
+  var CHK = [
+    '走道和房間通道淨空，沒有電線、雜物或矮凳',
+    '地毯和踏墊已移除，或用止滑膠帶固定',
+    '浴室和廁所有防滑墊，馬桶與浴缸旁有扶手',
+    '臥室到廁所的路上有夜燈，開關在伸手可及處',
+    '常坐的椅子高度適中、有穩固扶手，不會太軟太低',
+    '常用物品放在腰到肩膀之間的高度，不必彎腰或踮腳',
+    '在家也穿合腳、止滑、包覆腳跟的鞋，不穿拖鞋或只穿襪子',
+    '床邊可以扶著起身，床的高度坐下時雙腳能踩到地',
+    '手機或呼叫鈴隨身放，跌倒時摸得到',
+    '門檻、樓梯邊緣有明顯標示，樓梯兩側有扶手'
+  ];
+  function chkHtml() {
+    var saved = lsGet('mt-chk', []);
+    return '<ul class="chk" id="chkList">' + CHK.map(function (t, i) {
+      return '<li><label><input type="checkbox" data-i="' + i + '"' + (saved.indexOf(i) > -1 ? ' checked' : '') + '><span>' + t + '</span></label></li>';
+    }).join('') + '</ul><p class="score" id="chkScore" aria-live="polite"></p>';
+  }
+  function chkInit() {
+    var box = $('#chkList'); if (!box) return;
+    function upd() {
+      var on = []; box.querySelectorAll('input').forEach(function (c) { if (c.checked) on.push(+c.dataset.i); });
+      lsSet('mt-chk', on);
+      var n = on.length, msg = n === 0 ? '勾選已經做到的項目，沒勾的就是可以先改善的地方。'
+        : n < CHK.length ? '已完成 ' + n + ' / ' + CHK.length + ' 項。先挑一項最容易的來改。'
+        : '十項都完成了，家中的環境已經很安全。';
+      $('#chkScore').textContent = msg;
+    }
+    box.addEventListener('change', upd); upd();
+  }
+
+  var S = [
+    { n: '認識帕金森氏症', short: '診間', sum: '疾病是什麼、四大動作症狀、怎麼確診',
+      icon: '<path d="M24 8v32M8 24h32"/>',
+      slides: [
+        { t: '帕金森氏症是什麼？', h: lead('腦中一群負責製造「多巴胺」的神經細胞慢慢減少，身體就比較難順暢地啟動和控制動作。') +
+          ul(['是慢性疾病，進展通常很緩慢，每個人的症狀和速度都不同。', '不只是「老了就會這樣」，也不會傳染。', '大多數病友沒有家族史，只有少數與基因有關。', '藥物、運動和復健，可以有效改善症狀、維持日常生活能力。']) +
+          note('許多病友在適當治療下，能長時間維持生活品質。重點是及早開始、規律治療。') },
+        { t: '四種常見的動作症狀', h: cards([
+            ['動作變慢', '起身、扣釦子、走路都變慢，動作幅度也變小。這是診斷時最重要的症狀。'],
+            ['顫抖', '多在休息時出現，手最常見，做事時常常減輕。不是每個人都會抖。'],
+            ['僵硬', '肌肉緊繃、關節像卡住，常伴隨痠痛。'],
+            ['平衡變差', '站不穩、轉身容易跌倒，通常在病程較後期才明顯。']]) +
+          note('不是每位病友四種症狀都有，各人的組合和嚴重度也不同。') },
+        { t: '怎麼知道是不是？', h:
+          ul(['由神經內科或動作障礙專科醫師，依病史和身體檢查判斷。', '目前沒有單一的抽血或檢查可以一次確診。', '醫師有時會安排腦部影像或其他檢查，用來排除別的原因。', '開始治療後的反應，也是判斷的參考。']) +
+          note('回診時帶著藥單、症狀日記（見第 2 站），再請家人補充他們看到的變化，醫師會更容易調整治療。', '回診小幫手') }
+      ] },
+    { n: '看不見的症狀', short: '看不見的症狀', sum: '非動作症狀、症狀日記、哪些要告訴醫師',
+      icon: '<path d="M4 24q6-14 11 0t11 0t11 0"/>',
+      slides: [
+        { t: '不只是動作的問題', h: lead('帕金森氏症也會影響身體的其他功能。有些症狀比顫抖更早出現，對日常生活的影響也不小。') +
+          cards([['便秘', '腸胃動得慢，很常見。'], ['睡不好', '失眠、白天嗜睡，或夢中大喊、揮動手腳。'], ['情緒', '憂鬱、焦慮、提不起勁。'], ['起身頭暈', '血壓在站起來時掉得太多。'], ['嗅覺變差', '常在動作症狀之前就出現。'], ['痠痛麻', '肩頸、腰背或腿部不舒服。'], ['流口水', '吞口水的次數變少。'], ['思考變慢', '注意力、規劃事情比較吃力。']]) +
+          note('這些都是疾病的一部分，不是「想太多」或「不夠努力」，都可以和醫師討論。') },
+        { t: '用症狀日記幫醫師看見全貌', h: '<p>連續記 3 天，就能讓醫師看出藥效的起伏。以下是填寫範例：</p>' +
+          '<div class="tablewrap"><table><thead><tr><th>日期</th><th>服藥時間</th><th>動作順暢的時段</th><th>動不了或很僵的時段</th><th>其他不舒服</th></tr></thead><tbody>' +
+          '<tr><td>範例 12/1</td><td>7:00、12:00、17:00</td><td>7:40 到 10:30</td><td>11:00 到 12:00</td><td>中午前有點頭暈</td></tr>' +
+          '<tr><td>範例 12/2</td><td>7:00、12:00、17:00</td><td>7:30 到 10:00</td><td>10:30 到 12:00</td><td>午後想睡</td></tr></tbody></table></div>' +
+          note('不需要寫得很精細。大概的時間段和「好」或「不好」就夠了。') },
+        { t: '這些情況，回診時一定要說', h:
+          ul(['看到不存在的人或東西（幻覺），或覺得別人要害自己。', '站起來頭暈到快昏倒，或曾經昏倒。', '白天突然睡著，尤其是開車、走路時。', '情緒持續低落，或覺得活著沒意思。', '突然出現難以控制的衝動，例如賭博、暴食、購物停不下來。']) +
+          note('這些常與疾病或藥物有關，不是個性問題，也不是你的錯。調整治療通常會有幫助。') }
+      ] },
+    { n: '藥物與服藥時間', short: '藥物', sum: '藥物的作用、準時服藥、藥效起伏、三個不要',
+      icon: '<rect x="9" y="17" width="30" height="14" rx="7" transform="rotate(-35 24 24)"/><path d="M19 15l10 18"/>',
+      slides: [
+        { t: '藥物在做什麼？', h: lead('多數藥物是補充多巴胺，或讓大腦裡現有的多巴胺作用得更久。') +
+          ul(['左多巴（levodopa）複方：最常用，效果最直接。', '多巴胺受體促效劑：模擬多巴胺的作用。', 'MAO-B 抑制劑、COMT 抑制劑：延長藥效。', '其他藥物：例如 amantadine，部分病友會使用。']) +
+          warn('用哪些藥、吃多少，由醫師依你的年齡、症狀和其他疾病決定。不要和別人比較，也不要自行加減。') },
+        { t: '準時，比什麼都重要', h:
+          ul(['用手機鬧鐘或分格藥盒，幫自己記得時間。', '服藥時間以醫師指示為準，有些人一天需要吃好幾次。', '忘記吃時，一般是想到就補，但若已接近下一次時間就不要加倍。這個原則因藥而異，請事先問醫師或藥師。', '出遠門時多帶幾天的藥量，放在隨身包，不要放在託運行李。']) +
+          warn('住院或掛急診時，請主動告訴醫護人員你的服藥時間。延誤服藥可能讓症狀明顯變差。') },
+        { t: '吃藥和吃飯的關係', h:
+          ul(['左多巴可能和高蛋白食物（肉、魚、蛋、豆、奶）在腸道競爭吸收。', '如果發現吃完飯後藥效變差，請醫師或藥師建議服藥時間。常見做法是餐前約 30 分鐘或餐後約 1 小時，但要依醫囑。', '吃藥後噁心或胃不舒服，先問醫師，不要自己改成空腹或加藥。', '不要自己大幅減少蛋白質。營養不足會讓肌力下降。如需調整飲食，請營養師協助。']) },
+        { t: '藥效的起伏', h: cards([
+            ['「開」', '藥效好的時候，動作順暢，可以做事、運動。'],
+            ['「關」', '藥效退了，變慢、變僵，甚至動不了。'],
+            ['劑量末期衰退', '還沒到下次服藥時間，症狀就先回來，多見於用藥數年之後。'],
+            ['異動症', '身體不自主地扭動或擺動，常出現在藥效最強的時候。']]) +
+          note('這是病程中常見的現象，不代表藥沒用了。把出現的時間記下來，醫師常能透過調整時間或藥物改善。') },
+        { t: '三個「不要」', h:
+          ol(['<b>不要自己停藥或減藥。</b>突然停藥可能造成嚴重惡化，甚至發燒、意識改變，需要立刻就醫。', '<b>不要自己吃來路不明的保健品或偏方。</b>它們可能和帕金森藥物互相影響。', '<b>看其他科或住院時，一定要說「我有帕金森氏症」。</b>有些藥會讓症狀加重，例如部分止吐藥（如 metoclopramide）和部分精神科藥物。']) }
+      ] },
+    { n: '運動與復健', short: '運動復健', sum: '每週運動量、運動種類、凍僵小技巧、找哪些治療師',
+      icon: '<circle cx="24" cy="17" r="10"/><path d="M24 27v14M18 41h12"/>',
+      slides: [
+        { t: '運動是另一半的治療', h: lead('規律運動有助於改善走路、平衡、肌力和生活功能，和吃藥一樣重要。') +
+          ul(['一般建議每週累積約 150 分鐘中等強度的活動，也就是會微喘、但還能說話的程度，可以分次進行。', '內容盡量包含：有氧、肌力、平衡、伸展。', '選在藥效較好的時段運動。', '開始新的運動前，如果有心臟病、嚴重骨質疏鬆或常頭暈，先和醫師或治療師確認。']) },
+        { t: '適合的運動', h: cards([
+            ['有氧運動', '快走、固定式腳踏車、游泳。'],
+            ['肌力訓練', '彈力帶、坐下再站起來。重點是下肢和背部。'],
+            ['平衡與協調', '太極、舞蹈、拳擊式訓練等。研究顯示對帕金森友有幫助。'],
+            ['大動作訓練', '例如 LSVT BIG，由受過訓練的治療師帶領，練習把動作「放大」。']]) +
+          note('最好的運動是你願意持續做的運動。找朋友、家人一起，更容易堅持。') },
+        { t: '腳黏在地上時怎麼辦？', h: lead('這叫做「凍僵」，常發生在起步、轉彎、經過門口或狹窄的地方。') +
+          ul(['先停下來，站穩，把重心移到一腳再起步。', '用外在的提示：地上貼橫線、跟著節拍或口令「一、二、一、二」。', '想像要跨過一個障礙，抬高腳。', '轉彎走大弧形，不要用腳尖原地轉。', '走路時不要同時講電話、提重物或和人聊天。']) },
+        { t: '可以找誰幫忙？', h:
+          ul(['<b>物理治療師：</b>走路、平衡、肌力和跌倒預防。', '<b>職能治療師：</b>穿衣、吃飯、寫字，以及居家環境的調整。', '<b>語言治療師：</b>聲音、說話和吞嚥。']) +
+          note('可以請你的醫師轉介復健科，由治療師為你評估並設計適合的訓練。', '怎麼開始') }
+      ] },
+    { n: '居家安全與防跌', short: '居家防跌', sum: '跌倒原因、居家檢核表、起身與轉身技巧',
+      icon: '<path d="M7 24L24 9l17 15M12 21v19h24V21"/>',
+      slides: [
+        { t: '為什麼容易跌倒？', h:
+          ul(['步伐變小、腳拖地，容易絆到。', '轉身時一步一步卡住。', '藥效退掉的「關」時段。', '起身時血壓掉太快，頭暈。', '夜間上廁所、燈光不足。', '地毯、電線、門檻這類環境因素。']) +
+          note('跌倒不是「小心一點」就能避免。要靠環境調整、規律治療和平衡訓練一起做。') },
+        { t: '居家安全檢核', h: '<p>逐項檢查，把已經做到的項目打勾。進度會記在這個瀏覽器裡。</p>' + chkHtml(), init: chkInit },
+        { t: '起身、轉身和夜間起床', h:
+          '<h3>從椅子站起來</h3>' + ol(['坐到椅子前緣，雙腳打開和肩同寬，腳往後收。', '身體往前傾，鼻子超過腳尖。', '手撐扶手，用腿的力量站起來。', '站穩 3 到 5 秒，確認不暈，再開始走。']) +
+          '<h3>轉身和夜間</h3>' + ul(['轉身時走大弧形，不要用腳尖原地旋轉。', '半夜起床先坐在床邊約 1 分鐘，再慢慢站起來。', '夜間走路前先開燈。']) +
+          warn('如果站起來常常頭暈，請告訴醫師。可能需要調整藥物、量血壓，或補充水分的方法。') }
+      ] },
+    { n: '吞嚥、飲食與便秘', short: '吃喝吞嚥', sum: '吞嚥警訊、安全進食、便秘與營養',
+      icon: '<path d="M8 22h32a16 14 0 0 1-32 0z"/><path d="M18 8q-3 4 0 8M28 8q-3 4 0 8"/>',
+      slides: [
+        { t: '吞嚥困難的警訊', h: lead('帕金森氏症會讓吞嚥的動作變慢，食物或口水可能不小心跑進氣管。') +
+          ul(['吃飯或喝水時常嗆到、咳嗽。', '吃完後聲音變得「濕濕的」。', '一餐要吃很久，或食物卡在喉嚨。', '體重慢慢下降。', '常常有痰，或反覆發燒、肺炎。']) +
+          warn('反覆咳嗽、發燒或肺炎，可能是吸入性肺炎，請盡快就醫。吞嚥問題可以請語言治療師評估。') },
+        { t: '安全吃飯的做法', h:
+          ul(['坐直，頭微微前傾，不要躺著或半躺著吃。', '一次一小口，吞完再吃下一口，必要時多吞一次。', '吃飯專心，不邊吃邊看電視或聊天。', '吃完後保持坐姿約 30 分鐘。', '嗆咳時不要硬灌水，先停下來，緩過來再繼續。', '必要時，由語言治療師建議食物的軟硬和飲料的濃稠度。']) },
+        { t: '便秘與營養', h:
+          '<h3>便秘</h3>' + ul(['多吃蔬菜、水果、全穀類。', '水分要足夠。若醫師因心臟或腎臟問題要你限水，以醫師指示為準。', '每天規律活動，固定時間上廁所，不要忍。', '好幾天沒大便或肚子很脹，請問醫師，不要自己長期用瀉藥。']) +
+          '<h3>體重和營養</h3>' + ul(['定期量體重，持續下降要告訴醫師或營養師。', '吃不下時，少量多餐，補充熱量和蛋白質。']) }
+      ] },
+    { n: '情緒、睡眠與溝通', short: '心情與睡眠', sum: '情緒照顧、睡得好、聲音與書寫',
+      icon: '<path d="M8 11h32v20H21l-9 9v-9H8z"/>',
+      slides: [
+        { t: '心情也需要被照顧', h: lead('憂鬱和焦慮在帕金森友身上很常見，是疾病的一部分，也可以被治療。') +
+          ul(['警訊：心情低落或對事情失去興趣，持續超過兩週。', '覺得沒力氣、沒有未來、成為家人的負擔。', '常常很緊張、心悸，或不敢出門。']) +
+          warn('如果有傷害自己的念頭，請馬上告訴身邊的人，並撥打 1925（24 小時安心專線）。情況緊急請撥 119。', '需要馬上求助') },
+        { t: '睡得好一點', h:
+          ul(['固定起床和睡覺的時間。', '白天多曬太陽、多活動，午睡不要太長。', '下午以後少喝咖啡、茶。', '夜裡翻身困難或需要常常上廁所，請和醫師討論。', '如果睡夢中會大喊、拳打腳踢，請告訴醫師。床邊要移除尖銳和易碎的物品。']) },
+        { t: '聲音、表情和字', h:
+          ul(['說話前先深吸一口氣，放慢速度、把聲音「放大」，並看著對方。', '表情變少（面具臉）不代表沒感覺，家人請多給耐心。', '家人請給對方時間說完，不要急著幫他接話。', '字越寫越小時，可以用有格子的紙，或用較粗的筆。']) +
+          note('語言治療師有專門的訓練（例如 LSVT LOUD），可以改善音量和說話。') }
+      ] },
+    { n: '照顧者與資源', short: '照顧與資源', sum: '照顧者的自我照顧、台灣可用資源、緊急情況、關於本站',
+      icon: '<circle cx="17" cy="15" r="6"/><circle cx="31" cy="15" r="6"/><path d="M5 38c0-8 6-12 12-12s12 4 12 12M19 38c0-8 6-12 12-12s12 4 12 12"/>',
+      slides: [
+        { t: '照顧者也需要被照顧', h: lead('照顧是長期的事。照顧者的身體和心情穩定，病友才有好的照顧。') +
+          ul(['不要一個人扛。把事情分給家人，也可以請外部協助。', '安排固定的休息，利用喘息服務。', '覺得累、煩、生氣，是很正常的。', '一起參加病友與家屬團體，聽聽別人怎麼做。']) },
+        { t: '台灣可用的資源', h: cards([
+            ['長照服務專線 1966', '詢問長照 2.0 的居家服務、日間照顧、輔具和喘息服務。'],
+            ['醫院個管師與社工', '協助安排回診、復健、家庭支持，以及各種申請。'],
+            ['重大傷病與身心障礙', '依規定申請，是否符合要看病情與評估。請洽醫院社工或健保署。'],
+            ['病友團體', '交流照顧經驗，也有運動課程和講座。可請醫院或醫師推薦。']]) +
+          note('各項資格與補助以主管機關公告為準，申請前請先向窗口確認。') },
+        { t: '什麼時候要立刻就醫', h:
+          ul(['跌倒後受傷、頭部撞到，或爬不起來。', '嗆咳後發燒、喘、呼吸困難。', '不小心停藥，或無法吞藥，症狀快速惡化。', '突然發燒、全身僵硬、意識不清。', '嚴重幻覺、妄想，或有傷害自己的念頭。']) +
+          warn('緊急情況請撥 119。有想傷害自己的念頭，請撥 1925（24 小時安心專線）。', '緊急聯絡') },
+        { t: '關於本站', h:
+          '<p>慢步小鎮提供給帕金森氏症病友與家屬自學使用，目的是讓日常照顧更容易上手。</p>' +
+          warn('本站內容是一般性資訊，無法取代醫師的診斷、處方與個別建議。內容為草稿，尚待臨床專業人員審閱。', '使用說明') +
+          note('審閱者可以核對：藥物用語與服藥建議、運動量與強度、台灣的資源與申請規定，並補上參考文獻（例如國內動作障礙學會的治療共識，以及 NICE NG71 帕金森氏症成人照護指引）。', '給審閱者') }
+      ] }
+  ];
+
+  var flat = [];
+  S.forEach(function (st, si) { st.slides.forEach(function (sl, i) { flat.push({ si: si, i: i }); }); });
+  function gIndex(si, i) { for (var k = 0; k < flat.length; k++) if (flat[k].si === si && flat[k].i === i) return k; return 0; }
+  function hashOf(k) { var f = flat[k]; return '#s' + (f.si + 1) + '-' + (f.i + 1); }
+
+  var view = $('#view'), prog = $('#prog');
+  var visited = lsGet('mt-visited', []);
+  function markVisited(si) { if (visited.indexOf(si) < 0) { visited.push(si); lsSet('mt-visited', visited); } }
+
+  function mapHtml() {
+    var pts = [[110, 110], [300, 70], [500, 120], [700, 100], [690, 330], [500, 400], [300, 350], [110, 420]];
+    var next = -1; for (var k = 0; k < S.length; k++) if (visited.indexOf(k) < 0) { next = k; break; }
+    var road = 'M110 110 C 170 60 240 40 300 70 S 440 150 500 120 S 650 60 700 100 S 760 260 690 330 S 560 440 500 400 S 360 300 300 350 S 160 460 110 420';
+    var g = pts.map(function (p, k) {
+      var done = visited.indexOf(k) > -1;
+      return '<a class="st" href="#s' + (k + 1) + '" aria-label="第 ' + (k + 1) + ' 站 ' + S[k].n + (done ? '，已完成' : '') + '" transform="translate(' + p[0] + ' ' + p[1] + ')">' +
+        (k === next ? '<circle class="pulse" r="50"/>' : '') +
+        '<circle class="st-pad" r="42"/><g class="st-icon" transform="translate(-24 -24)">' + S[k].icon + '</g>' +
+        '<circle class="badge" cx="-32" cy="-32" r="15"/><text class="badge-t" x="-32" y="-26">' + (k + 1) + '</text>' +
+        (done ? '<circle class="done-c" cx="32" cy="-32" r="13"/><path class="done-p" d="M26 -32l5 5l9 -10"/>' : '') +
+        '<text class="st-label" y="76">' + S[k].short + '</text></a>';
+    }).join('');
+    return '<svg viewBox="0 0 800 520" role="group" aria-label="慢步小鎮地圖，共八站">' +
+      '<ellipse cx="400" cy="235" rx="72" ry="34" fill="var(--pond)"/>' +
+      '<circle cx="60" cy="250" r="22" fill="var(--teal-soft)"/><circle cx="90" cy="268" r="16" fill="var(--teal-soft)"/>' +
+      '<circle cx="760" cy="470" r="24" fill="var(--teal-soft)"/><circle cx="725" cy="490" r="16" fill="var(--teal-soft)"/>' +
+      '<circle cx="230" cy="190" r="18" fill="var(--teal-soft)"/><circle cx="600" cy="250" r="20" fill="var(--teal-soft)"/>' +
+      '<path d="' + road + '" fill="none" stroke="var(--line)" stroke-width="50" stroke-linecap="round"/>' +
+      '<path d="' + road + '" fill="none" stroke="var(--road)" stroke-width="42" stroke-linecap="round"/>' +
+      '<path d="' + road + '" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="8 12" stroke-linecap="round"/>' + g + '</svg>';
+  }
+
+  function renderMap() {
+    var next = -1; for (var k = 0; k < S.length; k++) if (visited.indexOf(k) < 0) { next = k; break; }
+    var cta = next === -1 ? '再走一次' : (visited.length ? '繼續：第 ' + (next + 1) + ' 站' : '從第 1 站開始');
+    var list = S.map(function (s, k) {
+      var ok = visited.indexOf(k) > -1;
+      return '<li><a href="#s' + (k + 1) + '"><span class="num' + (ok ? ' ok' : '') + '">' + (ok ? '✓' : (k + 1)) + '</span><span><b>' + s.n + '</b><small>' + s.sum + '</small></span></a></li>';
+    }).join('');
+    view.innerHTML =
+      '<div class="intro"><div><div class="eyebrow">帕金森氏症生活照護</div><h1>慢步小鎮</h1>' +
+      '<p class="sub">沿著小路走一圈，認識帕金森氏症的日常照顧。每一站約 3 到 5 分鐘，隨時可以回到地圖。</p>' +
+      '<span class="draft">內容為草稿，尚待臨床專業人員審閱</span></div>' +
+      '<a class="btn primary" href="#s' + ((next === -1 ? 0 : next) + 1) + '">' + cta + '</a></div>' +
+      '<div class="mapcard">' + mapHtml() + '</div><ul class="list">' + list + '</ul>';
+    prog.style.width = Math.round(visited.length / S.length * 100) + '%';
+  }
+
+  function renderStation(si, i) {
+    var st = S[si], sl = st.slides[i], k = gIndex(si, i);
+    var last = k === flat.length - 1, first = k === 0;
+    var prevHref = first ? '#map' : hashOf(k - 1);
+    var atEnd = i === st.slides.length - 1;
+    var nextHref = last ? '#map' : hashOf(k + 1);
+    var nextLbl = last ? '回到地圖' : (atEnd ? '下一站：' + S[si + 1].short : '下一頁');
+    var dots = st.slides.map(function (x, j) {
+      return '<a href="#s' + (si + 1) + '-' + (j + 1) + '" aria-label="第 ' + (j + 1) + ' 頁：' + x.t + '"' + (j === i ? ' aria-current="true"' : '') + '><i></i></a>';
+    }).join('');
+    view.innerHTML =
+      '<div class="crumb"><span>第 ' + (si + 1) + ' 站　' + st.n + '</span><span>' + (i + 1) + ' / ' + st.slides.length + '</span></div>' +
+      '<article class="slide"><h2 tabindex="-1" id="slideH">' + sl.t + '</h2><div class="body">' + sl.h + '</div></article>' +
+      '<nav class="pager" aria-label="換頁"><a class="btn" href="' + prevHref + '">← <span class="lbl-long">' + (first ? '回到地圖' : '上一頁') + '</span></a>' +
+      '<div class="dots">' + dots + '</div>' +
+      '<a class="btn primary" href="' + nextHref + '"><span>' + nextLbl + '</span> →</a></nav>' +
+      '<p class="hint">鍵盤 ← → 換頁，Esc 回地圖。手機可左右滑動。</p>';
+    if (sl.init) sl.init();
+    if (atEnd) markVisited(si);
+    prog.style.width = Math.round((k + 1) / flat.length * 100) + '%';
+    window.scrollTo(0, 0);
+    var h = $('#slideH'); if (h) h.focus({ preventScroll: true });
+  }
+
+  function route() {
+    closeToc();
+    var m = /^#s(\d+)(?:-(\d+))?$/.exec(location.hash || '');
+    if (m) {
+      var si = +m[1] - 1, i = (m[2] ? +m[2] : 1) - 1;
+      if (S[si] && S[si].slides[i]) { renderStation(si, i); return; }
+    }
+    renderMap(); window.scrollTo(0, 0);
+  }
+
+  function curIndex() {
+    var m = /^#s(\d+)(?:-(\d+))?$/.exec(location.hash || '');
+    if (!m) return -1;
+    var si = +m[1] - 1, i = (m[2] ? +m[2] : 1) - 1;
+    return S[si] && S[si].slides[i] ? gIndex(si, i) : -1;
+  }
+  function step(d) {
+    var k = curIndex(); if (k < 0) return;
+    var t = k + d;
+    if (t < 0) { location.hash = '#map'; return; }
+    if (t >= flat.length) { location.hash = '#map'; return; }
+    location.hash = hashOf(t);
+  }
+
+  // table of contents
+  var toc = $('#toc');
+  function openToc() {
+    $('#tocList').innerHTML = S.map(function (s, si) {
+      return '<li><a class="stn" href="#s' + (si + 1) + '">第 ' + (si + 1) + ' 站　' + s.n + '</a><ul>' +
+        s.slides.map(function (x, j) { return '<li><a href="#s' + (si + 1) + '-' + (j + 1) + '">' + x.t + '</a></li>'; }).join('') + '</ul></li>';
+    }).join('');
+    toc.hidden = false; $('#tocClose').focus();
+  }
+  function closeToc() { toc.hidden = true; }
+  $('#tocBtn').addEventListener('click', openToc);
+  $('#tocClose').addEventListener('click', function () { closeToc(); $('#tocBtn').focus(); });
+  toc.addEventListener('click', function (e) { if (e.target === toc || e.target.closest('a')) closeToc(); });
+
+  // large text
+  var big = $('#bigBtn');
+  function setBig(on) { document.documentElement.classList.toggle('big', on); big.setAttribute('aria-pressed', on ? 'true' : 'false'); big.textContent = on ? '字縮小' : '字放大'; lsSet('mt-big', on); }
+  big.addEventListener('click', function () { setBig(!document.documentElement.classList.contains('big')); });
+  setBig(!!lsGet('mt-big', false));
+
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Escape') { if (!toc.hidden) { closeToc(); } else if (curIndex() >= 0) { location.hash = '#map'; } return; }
+    if (!toc.hidden) return;
+    if (e.key === 'ArrowRight') step(1);
+    else if (e.key === 'ArrowLeft') step(-1);
+  });
+  var tx = 0, ty = 0;
+  document.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (e.target.closest && e.target.closest('.tablewrap, svg')) return;
+    var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) > 70 && Math.abs(dy) < 40) step(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  window.addEventListener('hashchange', route);
+  route();
+})();
+</script>
+
+</body>
+</html>
